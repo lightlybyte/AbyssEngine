@@ -120,7 +120,11 @@ void World::broadPhase() {
     for (auto& cell : m_grid) cell.bodies.clear();
 
     for (auto& b : m_bodies) {
-        if (!b.active || b.asleep || b.kinematic) continue;
+        if (!b.active) continue;
+
+        // Determine which bodies are asleep/kinematic for later narrowphase checks
+        bool asleep = b.asleep;
+        bool kinematic = b.kinematic;
 
         Vec3 minB = b.position;
         Vec3 maxB = b.position;
@@ -132,15 +136,33 @@ void World::broadPhase() {
             maxB += Vec3(b.shape.radius);
         }
 
-        i32 cx = (i32)glm::floor(minB.x / m_cellSize);
-        i32 cy = (i32)glm::floor(minB.y / m_cellSize);
-        i32 cz = (i32)glm::floor(minB.z / m_cellSize);
+        // Assign body to all grid cells the AABB overlaps with
+        i32 cxMin = (i32)glm::floor(minB.x / m_cellSize);
+        i32 cxMax = (i32)glm::floor(maxB.x / m_cellSize);
+        i32 cyMin = (i32)glm::floor(minB.y / m_cellSize);
+        i32 cyMax = (i32)glm::floor(maxB.y / m_cellSize);
+        i32 czMin = (i32)glm::floor(minB.z / m_cellSize);
+        i32 czMax = (i32)glm::floor(maxB.z / m_cellSize);
 
-        u32 h = ((u32)cx * 73856093u) ^
-                ((u32)cy * 19349663u) ^
-                ((u32)cz * 83492791u);
-        u32 idx = h % (u32)m_grid.size();
-        m_grid[idx].bodies.push_back(b.id);
+        // Clamp to grid bounds
+        cxMin = glm::max(cxMin, (i32)0);
+        cxMax = glm::min(cxMax, (i32)(i32)m_grid.size() - 1);
+        cyMin = glm::max(cyMin, (i32)0);
+        cyMax = glm::min(cyMax, (i32)(i32)m_grid.size() - 1);
+        czMin = glm::max(czMin, (i32)0);
+        czMax = glm::min(czMax, (i32)(i32)m_grid.size() - 1);
+
+        for (i32 cx = cxMin; cx <= cxMax; ++cx) {
+            for (i32 cy = cyMin; cy <= cyMax; ++cy) {
+                for (i32 cz = czMin; cz <= czMax; ++cz) {
+                    u32 h = ((u32)cx * 73856093u) ^
+                            ((u32)cy * 19349663u) ^
+                            ((u32)cz * 83492791u);
+                    u32 idx = h % (u32)m_grid.size();
+                    m_grid[idx].bodies.push_back(b.id);
+                }
+            }
+        }
     }
 }
 
@@ -213,6 +235,41 @@ static bool testBoxBox(const Body& a, const Body& b, Contact& c) {
     return true;
 }
 
+static bool testBoxSphere(const Body& box, const Body& sphere, Contact& c) {
+    Vec3 boxToSphere = sphere.position - box.position;
+    Vec3 closestPoint;
+    closestPoint.x = box.position.x + glm::clamp(boxToSphere.x - box.position.x, -box.shape.halfExtents.x, box.shape.halfExtents.x);
+    closestPoint.y = box.position.y + glm::clamp(boxToSphere.y - box.position.y, -box.shape.halfExtents.y, box.shape.halfExtents.y);
+    closestPoint.z = box.position.z + glm::clamp(boxToSphere.z - box.position.z, -box.shape.halfExtents.z, box.shape.halfExtents.z);
+    Vec3 diff = sphere.position - closestPoint;
+    f32 distSq = glm::dot(diff, diff);
+    f32 radii = sphere.shape.radius;
+    if (distSq >= radii * radii) return false;
+    f32 dist = glm::sqrt(distSq);
+    if (dist < 1e-4f) dist = 1e-4f;
+    c.normal = glm::normalize(diff);
+    c.point = closestPoint + c.normal * sphere.shape.radius;
+    c.depth = radii - dist;
+    return true;
+}
+
+static bool testBoxPlane(const Body& box, const Body& plane, Contact& c) {
+    Vec3 n = glm::normalize(plane.shape.planeNormal);
+    f32 dist = glm::dot(box.position, n) - plane.shape.planeOffset;
+    // Closest point on box to plane is box position projected onto plane normal
+    // Depth is distance from plane to box surface
+    if (glm::abs(dist) < box.shape.halfExtents.x * glm::abs(n.x) +
+                      box.shape.halfExtents.y * glm::abs(n.y) +
+                      box.shape.halfExtents.z * glm::abs(n.z)) {
+        // Box intersects plane
+        c.normal = -n;
+        c.depth = glm::abs(dist) - 1e-3f;  // arbitrary depth
+        c.point = box.position - n * box.shape.halfExtents.x;  // approximate
+        return true;
+    }
+    return false;
+}
+
 void World::narrowPhase() {
     m_contacts.clear();
 
@@ -251,6 +308,21 @@ void World::narrowPhase() {
         }
         else if (A->shape.type == ShapeType::Box && B->shape.type == ShapeType::Box)
             hit = testBoxBox(*A, *B, c);
+        else if (A->shape.type == ShapeType::Box && B->shape.type == ShapeType::Sphere)
+            hit = testBoxSphere(*A, *B, c);
+        else if (A->shape.type == ShapeType::Sphere && B->shape.type == ShapeType::Box)
+            hit = testBoxSphere(*B, *A, c);
+            if (hit) c.normal = -c.normal;
+        else if (A->shape.type == ShapeType::Box && B->shape.type == ShapeType::Plane)
+            hit = testBoxPlane(*A, *B, c);
+        else if (A->shape.type == ShapeType::Plane && B->shape.type == ShapeType::Box)
+            hit = testBoxPlane(*B, *A, c);
+            if (hit) c.normal = -c.normal;
+        else if (A->shape.type == ShapeType::Sphere && B->shape.type == ShapeType::Plane)
+            hit = testSpherePlane(*A, *B, c);
+        else if (A->shape.type == ShapeType::Plane && B->shape.type == ShapeType::Sphere)
+            hit = testSpherePlane(*B, *A, c);
+            if (hit) c.normal = -c.normal;
         else
             hit = testSphereSphere(*A, *B, c);
 
