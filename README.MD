@@ -1,195 +1,159 @@
-# Dynami 20.09
+# AbyssEngine 2026.12
 
-*A realistic, physics-driven simulation built with Abyss Engine.*
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://isocpp.org/)
+[![Vulkan 1.3](https://img.shields.io/badge/Graphics-Vulkan%201.3-orange.svg)](https://www.vulkan.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/lightlybyte/AbyssEngine)
+[![License: DSAL](https://img.shields.io/badge/License-DSAL-green.svg)](LICENSE)
+[![Version: 2026.12](https://img.shields.io/badge/Version-2026.12-blue.svg)](https://github.com/lightlybyte/AbyssEngine/releases)
 
-![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)
-![Vulkan](https://img.shields.io/badge/Graphics-Vulkan-orange.svg)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)
-![License](https://img.shields.io/badge/License-DSAL-green.svg)
-![Status](https://img.shields.io/badge/Status-Pre--Alpha-red.svg)
-
-> **Status:** Pre-alpha. Under active development. Not production-ready.
-
-See [TOWORKON.md](TOWORKON.md) for the engineering backlog.
+> **AbyssEngine** — A high-performance, general-purpose game engine written in C++20 with Vulkan 1.3 rendering, featuring a custom tiered memory system, rigid-body physics with CCD, automatic culling, shadow mapping, and anticheat hardening. Game code can be written in **C/C++** or in **Ferrite** — a C-like language that transpiles to high-performance C++.
 
 ---
 
-## About
+## Highlights
 
-**Dynami 20.09** is a physics-driven simulation set in a fictional city, developed using the custom **Abyss Engine**.
-
-Dynami prioritises systemic interactions, physical consequences, environmental simulation and believable character behaviour.
-
-Rather than relying on conventional arcade-style approximations, Dynami aims to simulate the underlying systems that govern its world.
-
-Dynami is part of a larger series. Each instalment can feature its own setting, characters, events and continuity.
-
-### Design principles
-
-- Physical consistency over arcade-style shortcuts.
-- Persistent consequences for player actions.
-- Believable environmental and character behaviour.
-- Detailed vehicle and rigid-body physics.
-- Reusable character assets and deformable clothing.
-- Performance-conscious engineering.
-- Cross-platform support.
+| Feature | Description |
+|---|---|
+| **Versioning** | `yyyy.mm` scheme (e.g. `2026.12`) — see `include/abyss/version.h` |
+| **Languages** | C/C++ directly, or Ferrite (transpiles to C++) |
+| **Renderer** | Vulkan 1.3, shadow maps (directional/point/spot), frustum culling, instancing |
+| **Physics** | Rigid bodies, spatial-hash broad phase, impulse solver, CCD, sleep islands |
+| **Memory** | Tiered allocators: arena (frame), pool (fixed blocks), stack (LIFO), leak tracker |
+| **Anticheat** | FNV-1a checksums, XOR-obfuscated values, heartbeat, input-delta validation |
 
 ---
 
-## Technical Architecture
+## Quick Start
 
-### Abyss Engine
-
-Abyss Engine is the custom technology powering Dynami.
-
-| Component | Status | Description |
-|---|---|---|
-| Vulkan renderer | Implemented | Hardware-accelerated rendering |
-| Windows support | Implemented | Native Windows build |
-| Linux support | Implemented | Native Linux build |
-| Cross-compilation | Implemented | Build targets through the Python build system |
-| Windowing and input | Implemented | GLFW-based input and window management |
-| Physics engine | Implemented | Custom rigid-body solver |
-| Collision response | Implemented | Physical collision handling |
-| Constraint resolution | Implemented | Rigid-body constraint handling |
-| Character system | In development | Reusable character models and clothing |
-| Cloth simulation | In development | Deformable clothing |
-| Weather simulation | In development | Environmental conditions and their effects |
-| Phone interfaces | Planned | HTML, CSS and JavaScript-based device interfaces |
-
-Implementation status refers to the current development branch and may change.
-
-### Physics
-
-Dynami uses a custom physics architecture.
-
-Physics processing is performed across CPU and GPU workloads, with the CPU remaining primarily authoritative.
-
-The engine includes:
-
-- Rigid-body simulation.
-- Collision detection and response.
-- Constraint resolution.
-- Physical interactions between simulated objects.
-
-The goal is to make physical interactions produce consequences based on the properties of the objects involved, rather than relying on predetermined arcade-style outcomes.
-
-### Character System
-
-Dynami uses reusable human character models.
-
-The character production workflow uses:
-
-- Reallusion Character Creator 5 for base human models.
-- Blender for clothing creation and asset preparation.
-- Custom runtime systems for character behaviour and simulation.
-
-Clothing is intended to use deformable mesh simulation rather than being limited to conventional skeletal animation.
-
-### Phone System
-
-Dynami features physically usable in-game mobile phones.
-
-Their interfaces are built using:
-
-- HTML
-- CSS
-- JavaScript
-
-Individual devices can have different interfaces, layouts and hardware capabilities.
-
-The phone system is designed around the technological period represented by each instalment.
-
----
-
-## Build System
-
-Dynami uses a Python-based TUI build orchestrator.
-
-The build system supports Windows and Linux targets, including cross-compilation.
-
-### Build
+### Build with CMake (recommended)
 
 ```bash
-# Windows / Linux
+# Clone the repository
+git clone https://github.com/lightlybyte/AbyssEngine.git
+cd AbyssEngine
+
+# Configure (requires GLFW3 and Vulkan SDK)
+cmake -S . -B build -G Ninja
+
+# Build in Release mode
+cmake --build build --config Release
+
+# Run the example
+./build/abyss_example
+```
+
+### Build with legacy Python system
+
+```bash
 python Compile.py
 ```
 
-The script launches the interactive build interface.
+### Using Ferrite
 
-### Dependencies
+Ferrite source files use the `.ferrite` extension and transpile to C++ header/source pairs:
 
-The build environment requires the appropriate:
+```ferrite
+// example.ferrite
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
 
-- C++ compiler and toolchain.
-- Vulkan development libraries and SDK components.
-- Platform-specific dependencies.
-- Python runtime.
+fn main() -> i32 {
+    let x: i32 = 42;
+    let y: i32 = add(x, 8);
+    return y;
+}
+```
 
-Consult the build configuration for the exact requirements of each target.
+Build the transpiler tool with `-DABYSS_BUILD_TOOLS=ON`, then:
 
----
-
-## Asset Pipeline
-
-Dynami uses a custom asset pipeline for preparing and importing game assets.
-
-Character assets are created externally and integrated into the engine.
-
-The pipeline is intended to support efficient asset processing, runtime compatibility and reproducible builds.
-
----
-
-## Performance and Distribution
-
-Dynami is developed with low-end hardware compatibility as an engineering consideration.
-
-The project aims to minimise unnecessary runtime overhead and keep the distribution footprint small.
-
-Current development builds are approximately **27 MB**, including approximately **13 MB of sound assets**. This figure may change as development progresses.
+```bash
+./build/ferritec example.ferrite example
+# Produces example.h and example.cpp
+```
 
 ---
 
-## Planned Development
+## Architecture
 
-Features and improvements that remain subject to implementation and testing include:
+```
+include/abyss/
+├── version.h        # 2026.12 version (yyyy.mm)
+├── core/core.h      # Engine types, lifecycle, Result
+├── memory/memory.h  # Arena / Pool / Stack / Tracker
+├── physics/physics.h# Rigid-body physics (CCD, sleeping)
+├── render/renderer.h# Vulkan renderer + shadows + culling
+├── anticheat/anticheat.h # Integrity hardening
+source/abyss/        # Implementation .cpp files
+ferrite/             # Ferrite language transpiler
+  include/ferrite/ferrite.h
+  src/ferrite.cpp
+CMakeLists.txt       # CMake build
+Compile.py           # Legacy Python build
+```
 
-- Further environmental simulation.
-- Expanded NPC behaviour and relationships.
-- Additional vehicle systems.
-- Advanced character interactions.
-- Fully integrated mobile-device functionality.
-- Additional asset pipeline optimisations.
-- Further physics and rendering improvements.
+### Memory System
 
-See [TOWORKON.md](TOWORKON.md) for current priorities.
+Tiered allocators scoped to subsystem/frame:
+- **Arena** — bump-pointer, bulk reset per frame
+- **Pool** — fixed-size blocks, O(1) alloc/free, no fragmentation
+- **Stack** — LIFO temporaries with marker-based free
+- **Tracker** (debug) — leak detection + allocation records
 
----
+### Physics
 
-## Known Limitations
+- Rigid bodies: sphere, box, plane, capsule
+- Broad phase: uniform spatial hash
+- Narrow phase: SAT for boxes, exact sphere/plane tests
+- Impulse solver: iterative with friction + restitution + Baumgarte stabilization
+- CCD (continuous collision detection) for fast movers
+- Sleep islands + sleep timer for inactive bodies
 
-Dynami is pre-alpha software.
+### Renderer
 
-Systems may be incomplete, experimental or subject to substantial changes.
+- Vulkan 1.3 with validation layers in debug builds
+- Shadow mapping: directional (CSM), point, spot
+- Automatic culling: frustum sphere/AABB test per render object
+- Camera frustum extraction + plane tests
 
-Performance, stability and compatibility are not guaranteed across all hardware configurations.
+### Anticheat
+
+- Per-frame heartbeat timestamps
+- Input delta validation (speedhack / teleport detection)
+- FNV-1a checksums on protected values
+- XOR-obfuscated critical globals via template
+- Module signature scanning (code-section integrity)
 
 ---
 
 ## License
 
-Dynami and Abyss Engine are distributed under the **Dynami Source-Available License (DSAL)**.
+AbyssEngine is distributed under the **Dynami Source-Available License (DSAL) v2.0**.
 
-This is **not an OSI-approved open-source licence**.
-
-The licence permits certain forms of personal and non-commercial use, subject to its terms. Commercial distribution, monetisation and other restricted activities require appropriate authorisation.
+This is **not** an OSI-approved open-source license. It permits personal, educational, and non-commercial use. Commercial distribution, monetisation, and other restricted activities require express written authorisation from the licensor.
 
 See [LICENSE](LICENSE) for the complete terms.
 
 ---
 
-## Disclaimer
+## Security
 
-Dynami is an independent project and is not affiliated with, endorsed by or associated with any real-world organisations, manufacturers or third-party intellectual property holders unless explicitly stated.
+See [SECURITY.md](SECURITY.md) for our security policy and vulnerability disclosure process.
 
-All third-party components remain subject to their respective licences.
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on how to contribute to AbyssEngine.
+
+---
+
+## Acknowledgements
+
+AbyssEngine incorporates or references third-party components:
+- **Vulkan SDK** — LunarG
+- **GLFW** — glfw/glfw
+- **GLM** — g-truc/glm
+- **Dear ImGui** — ocornut/imgui
+
+Each component remains subject to its own licence. See individual source files and `include/` / `lib/` for notices.

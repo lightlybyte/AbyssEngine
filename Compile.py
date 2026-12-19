@@ -643,8 +643,8 @@ def _menu_frame(cols, platform_hint, last_action):
         body = _fit(content, inner)
         return f"{G_DIM}{V}{RST}{bg}{body}{RST}{G_DIM}{V}{RST}"
 
-    left = f" {G_BRIGHT}{BOLD}Abyss Engine  ·  D.A.T.S{RST}"
-    right = f"{G_DIM}build system  ·  v1 {RST}"
+    left = f" {G_BRIGHT}{BOLD}AbyssEngine 2026.12{RST}"
+    right = f"{G_DIM}build system{RST}"
     lw, rw = _vis_len(left), _vis_len(right)
     gap = inner - lw - rw
     if gap < 1:

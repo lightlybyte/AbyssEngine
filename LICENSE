@@ -3,7 +3,7 @@
 
 **Copyright © 2026 lightlybyt. All rights reserved.**
 
-This Licence governs the access, use, modification, reproduction and distribution of Dynami, including the Dynami game series, the Abyss Engine, associated development tools, source code, object code, assets, documentation and other materials made available by the Licensor.
+This Licence governs the access, use, modification, reproduction and distribution of AbyssEngine and associated development tools, source code, object code, assets, documentation and other materials made available by the Licensor.
 
 By downloading, installing, accessing, modifying, reproducing or distributing any portion of the Software, the Licensee acknowledges that they have read, understood and agreed to the terms of this Licence.
 
@@ -19,10 +19,11 @@ For the purposes of this Licence, the following terms shall have the meanings as
 
 **1.2. "Licensee"** means any individual, organisation, company, institution or other legal entity that exercises any rights granted under this Licence.
 
-**1.3. "Software"** means Dynami and all associated software components made available by the Licensor, including but not limited to:
+**1.3. "Software"** means AbyssEngine and all associated software components made available by the Licensor, including but not limited to:
 
-- The Dynami game series, including Dynami 20.09 and subsequent releases.
-- The Abyss Engine and its associated runtime systems.
+- AbyssEngine, the high-performance game engine.
+- The Abyss Engine runtime systems, including physics, rendering, memory, and anticheat subsystems.
+- Source code, object code, compiled binaries and libraries owned by the Licensor.
 - Source code, object code, compiled binaries and libraries owned by the Licensor.
 - Development tools, build systems, scripts and utilities.
 - Graphics, textures, models, animations, audio and other original assets.
